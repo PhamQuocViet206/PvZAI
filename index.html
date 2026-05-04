@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Plants vs. Zombies - AI Edition</title>
+    <style>
+        /* CSS Cơ bản & Reset */
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            background-color: #1a1a1a;
+            color: #fff;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow: hidden; /* Tránh cuộn trang */
+        }
+
+        /* Container chứa Game và Menu */
+        #game-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background-color: #4CAF50; /* Màu cỏ dự phòng */
+            overflow: hidden;
+        }
+
+        /* Canvas vẽ Game */
+        #gameCanvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* UI Layer phủ lên Canvas dùng cho Menu (Sử dụng DOM cho Menu) */
+        #ui-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none; /* Cho phép click xuyên qua nếu không trúng element */
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* Các màn hình Menu */
+        .screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            pointer-events: auto; /* Bật lại pointer-events cho màn hình đang hiển thị */
+            background: radial-gradient(circle, #8BC34A 0%, #388E3C 100%);
+            transition: opacity 0.4s ease, visibility 0.4s;
+            z-index: 5;
+        }
+
+        /* Lớp để ẩn màn hình */
+        .hidden {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        /* Tiêu đề Game */
+        h1.title {
+            font-size: 4rem;
+            color: #fff;
+            text-shadow: 4px 4px 0 #1b5e20, 8px 8px 10px rgba(0,0,0,0.5);
+            text-align: center;
+            margin-bottom: 50px;
+            font-weight: 900;
+            letter-spacing: 2px;
+            transform: rotate(-3deg);
+            line-height: 1.2;
+        }
+
+        h1.title .subtitle {
+            font-size: 2.5rem;
+            color: #FFEB3B;
+            display: block;
+            text-shadow: 3px 3px 0 #f57f17;
+            transform: rotate(2deg);
+        }
+
+        /* Nút bấm (Buttons) */
+        .btn {
+            padding: 15px 40px;
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: white;
+            background-color: #8D6E63;
+            border: 4px solid #5D4037;
+            border-radius: 12px;
+            cursor: pointer;
+            margin: 10px;
+            transition: transform 0.1s, background-color 0.2s;
+            box-shadow: 0 6px 0 #4e342e, 0 10px 15px rgba(0,0,0,0.4);
+            text-transform: uppercase;
+        }
+
+        .btn:hover {
+            background-color: #a1887f;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 0 #4e342e, 0 12px 20px rgba(0,0,0,0.4);
+        }
+
+        .btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 #4e342e, 0 4px 6px rgba(0,0,0,0.4);
+        }
+
+        /* Nút Start đặc biệt hơn */
+        .btn-start {
+            background-color: #e53935;
+            border-color: #b71c1c;
+            box-shadow: 0 6px 0 #b71c1c, 0 10px 15px rgba(0,0,0,0.4);
+            font-size: 2.2rem;
+            padding: 20px 60px;
+            margin-bottom: 20px;
+            animation: pulse 2s infinite;
+        }
+
+        .btn-start:hover {
+            background-color: #ef5350;
+            box-shadow: 0 8px 0 #b71c1c, 0 12px 20px rgba(0,0,0,0.4);
+        }
+
+        .btn-start:active {
+            box-shadow: 0 2px 0 #b71c1c, 0 4px 6px rgba(0,0,0,0.4);
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1) rotate(0deg); }
+            50% { transform: scale(1.05) rotate(1deg); }
+            100% { transform: scale(1) rotate(0deg); }
+        }
+
+        /* Modal Hướng Dẫn (Instructions) */
+        #modal-instructions {
+            position: absolute;
+            background: rgba(255, 255, 255, 0.95);
+            border: 5px solid #2E7D32;
+            border-radius: 15px;
+            padding: 30px;
+            width: 70%;
+            max-width: 500px;
+            text-align: center;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.6);
+            pointer-events: auto;
+            z-index: 10;
+            opacity: 0;
+            visibility: hidden;
+            transform: scale(0.8);
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        #modal-instructions.active {
+            opacity: 1;
+            visibility: visible;
+            transform: scale(1);
+        }
+
+        #modal-instructions h2 {
+            color: #2E7D32;
+            margin-top: 0;
+            font-size: 2.5rem;
+            text-shadow: 1px 1px 0px #ccc;
+        }
+
+        #modal-instructions p, #modal-instructions ul {
+            font-size: 1.2rem;
+            color: #333;
+            text-align: left;
+            line-height: 1.6;
+        }
+
+        #modal-instructions ul {
+            padding-left: 20px;
+            margin-bottom: 30px;
+        }
+        
+        #modal-instructions li {
+            margin-bottom: 10px;
+        }
+
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <!-- Canvas chính để render lưới 5x9 và gameplay. Không gán cứng width/height ở đây vì resizeCanvas() sẽ lo việc này -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Overlay UI cho các màn hình Menu -->
+    <div id="ui-layer">
+        
+        <!-- Màn hình Menu Chính -->
+        <div id="menu-screen" class="screen">
+            <h1 class="title">PLANTS VS ZOMBIES <span class="subtitle">AI EDITION</span></h1>
+            <button id="btn-start" class="btn btn-start">START GAME</button>
+            <button id="btn-instructions" class="btn">INSTRUCTIONS</button>
+        </div>
+
+        <!-- Bảng Hướng Dẫn -->
+        <div id="modal-instructions">
+            <h2>Hướng Dẫn Chơi</h2>
+            <p>Bảo vệ ngôi nhà của bạn khỏi làn sóng Zombie!</p>
+            <ul>
+                <li>Thu thập <b>Mặt Trời</b> rơi xuống để có tài nguyên.</li>
+                <li>Sử dụng Mặt Trời để trồng các loại cây phòng thủ trên lưới <b>5x9</b>.</li>
+                <li>Mỗi loại cây có kỹ năng và giá khác nhau.</li>
+                <li>Đừng để bất kỳ Zombie nào vượt qua bên trái màn hình!</li>
+            </ul>
+            <button id="btn-close-instructions" class="btn">ĐÓNG</button>
+        </div>
+        
+        <!-- Màn Hình Game Over (Ẩn mặc định) -->
+        <div id="gameover-screen" class="screen hidden" style="background: rgba(0,0,0,0.85);">
+            <h1 class="title" style="color: #e53935; text-shadow: 4px 4px 0 #8e0000; transform: none;">ZOMBIES ATE YOUR BRAINS!</h1>
+            <button id="btn-restart" class="btn btn-start">CHƠI LẠI</button>
+        </div>
+        
+    </div>
+</div>
+
+<script type="module" src="./src/main.js?v=8"></script>
+</body>
+</html>

@@ -1,0 +1,32 @@
+{
+    "waves": [
+        {
+            "zombies": [
+                { "type": "normal", "row": 0, "delay": 2000 },
+                { "type": "normal", "row": 2, "delay": 5000 },
+                { "type": "normal", "row": 4, "delay": 10000 }
+            ]
+        },
+        {
+            "zombies": [
+                { "type": "normal", "row": 1, "delay": 1000 },
+                { "type": "normal", "row": 3, "delay": 2000 },
+                { "type": "normal", "row": 0, "delay": 5000 },
+                { "type": "normal", "row": 2, "delay": 5000 },
+                { "type": "normal", "row": 4, "delay": 5000 }
+            ]
+        },
+        {
+            "zombies": [
+                { "type": "normal", "row": 0, "delay": 1000 },
+                { "type": "conehead", "row": 1, "delay": 2000 },
+                { "type": "conehead", "row": 2, "delay": 3000 },
+                { "type": "conehead", "row": 3, "delay": 4000 },
+                { "type": "normal", "row": 4, "delay": 5000 },
+                { "type": "normal", "row": 0, "delay": 8000 },
+                { "type": "normal", "row": 2, "delay": 8000 },
+                { "type": "normal", "row": 4, "delay": 8000 }
+            ]
+        }
+    ]
+}
